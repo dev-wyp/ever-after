@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "May & Oliver | A day to remember",
+  title: "Wai Yan Phyo & Eaindray Moe Sett | Wedding Invitation",
   description:
-    "A little invitation to celebrate a lifetime of love. Join May and Oliver in the gardens of Villa Edera.",
+    "A romantic wedding invitation for Wai Yan Phyo and Eaindray Moe Sett, February 6, 2027.",
   openGraph: {
-    title: "May & Oliver | A day to remember",
-    description:
-      "With full hearts, May and Oliver invite you to celebrate their wedding.",
+    title: "Wai Yan Phyo & Eaindray Moe Sett | Wedding Invitation",
+    description: "Join Wai Yan Phyo and Eaindray Moe Sett on February 6, 2027.",
     type: "website",
     images: [
       {

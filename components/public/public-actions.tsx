@@ -27,6 +27,8 @@ const copy = {
     messagePlaceholder: "Optional",
     sendRsvp: "Send your reply",
     pending: "Sending…",
+    rsvpSuccessTitle: "We can’t wait to see you",
+    guestbookSuccessTitle: "Your words are a gift",
     rsvpSaved: "Thank you. Your reply has been received.",
     guestbookLink: "Leave a note for the guestbook",
     back: "Return to your invitation",
@@ -57,6 +59,8 @@ const copy = {
     messagePlaceholder: "မဖြစ်မနေ မဟုတ်ပါ",
     sendRsvp: "အကြောင်းပြန်ရန်",
     pending: "ပေးပို့နေပါသည်…",
+    rsvpSuccessTitle: "သင့်ကို တွေ့ရဖို့ မျှော်လင့်နေပါသည်",
+    guestbookSuccessTitle: "သင့်စကားလက်ဆောင်လေးအတွက် ကျေးဇူးတင်ပါသည်",
     rsvpSaved: "ကျေးဇူးတင်ပါသည်။ သင့်အကြောင်းပြန်ချက်ကို လက်ခံရရှိပါပြီ။",
     guestbookLink: "ဧည့်သည်စာအုပ်တွင် စာတိုရေးရန်",
     back: "ဖိတ်စာသို့ ပြန်ရန်",
@@ -130,9 +134,14 @@ export function PublicRsvpForm({
         </p>
 
         {state.status === "success" ? (
-          <p className="form-message form-message--success" role="status">
-            {t.rsvpSaved}
-          </p>
+          <div className="public-action-success" role="status">
+            <span className="public-success-ornament" aria-hidden="true">
+              ✦
+            </span>
+            <p className="eyebrow">{t.rsvpSuccessTitle}</p>
+            <h2>{guestName}</h2>
+            <p>{t.rsvpSaved}</p>
+          </div>
         ) : (
           <>
             {state.status === "error" && (
@@ -264,9 +273,13 @@ export function PublicGuestbookForm({
         <p className="eyebrow">{t.guestbookEyebrow}</p>
         <h1>{t.guestbookTitle}</h1>
         {state.status === "success" ? (
-          <p className="form-message form-message--success" role="status">
-            {t.messageSaved}
-          </p>
+          <div className="public-action-success" role="status">
+            <span className="public-success-ornament" aria-hidden="true">
+              ✦
+            </span>
+            <p className="eyebrow">{t.guestbookSuccessTitle}</p>
+            <p>{t.messageSaved}</p>
+          </div>
         ) : (
           <form
             className="public-action-form"

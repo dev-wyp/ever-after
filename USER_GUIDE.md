@@ -9,7 +9,7 @@ account with membership in the wedding.
 
 | Route                                | Purpose                                                                                                                                                           | Availability                                                                                                          |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `/`                                  | Bilingual May & Oliver visual invitation prototype. Choose EN/MY, open the envelope, or skip the introduction.                                                    | Works without Supabase. The RSVP area is a preview and does not save replies.                                         |
+| `/`                                  | Bilingual Wai Yan Phyo & Eaindray Moe Sett Silk Ribbon invitation for February 6, 2027. Includes the RSVP dialog, Yangon venue and schedule, gallery, countdown, and gift popup. | Preview works without Supabase. RSVP saving requires the public RSVP migration and a published wedding with the matching slug. Guestbook replies use private guest links. |
 | `/w/[slug]`                          | Public wedding website for a published, public wedding. Shows localized couple content, event details, and approved guestbook messages.                           | Requires Supabase configuration and a matching wedding record visible under RLS.                                      |
 | `/invite/[token]`                    | Personalized guest invitation. The token is private and is used to show guest-specific details and RSVP/guestbook links.                                          | Requires a valid token for a published wedding.                                                                       |
 | `/w/[slug]/rsvp?token=…`             | Submit or update an RSVP and optional notes. The slug must match the wedding belonging to the token.                                                              | Requires a valid invitation token and Supabase. Confirmation appears only after the server confirms the submission.   |
@@ -26,7 +26,7 @@ account with membership in the wedding.
 | `/dashboard/weddings/[id]/events`    | Create and edit bilingual ceremony events, schedule, venue, and directions.                                                                                       | Requires wedding membership; only owners and editors can edit.                                                        |
 | `/dashboard/weddings/[id]/story`     | Edit the public love-story section independently in English and Myanmar.                                                                                          | Requires wedding membership; only owners and editors can edit.                                                        |
 | `/dashboard/weddings/[id]/design`    | Browse six visual presets and choose a template allowed by the wedding plan.                                                                                      | Requires wedding membership; template entitlements are enforced by the database.                                      |
-| `/dashboard/weddings/[id]/media`     | Upload/remove gallery images and videos, add one optional audio track, and set bilingual descriptions.                                                            | Requires wedding membership; editors can upload supported files up to 10 MB.                                          |
+| `/dashboard/weddings/[id]/media`     | Upload/remove gallery images and videos, add up to six audio tracks for random playback when the Silk Ribbon envelope opens, and set bilingual descriptions.       | Requires wedding membership; editors can upload supported files up to 10 MB.                                          |
 | `/dashboard/weddings/[id]/guestbook` | Review guest messages and approve or reject pending messages.                                                                                                     | Requires wedding membership; only owners and editors can moderate.                                                    |
 | `/dashboard/weddings/[id]/settings`  | Choose public or invitation-only visibility for the public website.                                                                                               | Requires wedding membership; only owners and editors can change settings.                                             |
 | `/dashboard/support`                 | Create private support requests and read or reply to support conversations.                                                                                       | Requires a signed-in account; wedding association is limited to weddings you can access.                              |
@@ -113,10 +113,14 @@ intended Supabase project, then sign in again and open `/admin`.
 ### Visitor guide
 
 1. Open `/` and use the EN/MY controls to change language.
-2. Select **Open your invitation** to view the sample experience, or **Skip
-   introduction** to go straight to the page.
-3. Explore the story, wedding-day details, gallery, and RSVP preview.
-4. The homepage RSVP is demonstrative only; it does not write to the database.
+2. Select **Open** to unfold the envelope and view the invitation.
+3. Explore the story, wedding-day details, gallery/lightbox, countdown, and
+   floating controls. Automatic scrolling pauses when you interact with the
+   page; use its control to resume it.
+4. Use **Confirm attendance** to choose yes or no; attending guests enter their
+   name and party size. RSVP saving needs the matching published Supabase wedding
+   and the public RSVP migration. Gift payment QR details are pending from the
+   couple. Guestbook replies use private guest links.
 
 ### Guest guide
 

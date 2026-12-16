@@ -91,7 +91,8 @@ export default async function PublicWeddingPage({ params }: RouteProps) {
       .eq("wedding_id", wedding.id)
       .eq("section_key", "music")
       .eq("media_type", "audio")
-      .maybeSingle(),
+      .order("created_at")
+      .limit(6),
     wedding.template_id
       ? supabase
           .from("templates")
@@ -122,15 +123,15 @@ export default async function PublicWeddingPage({ params }: RouteProps) {
       return { ...item, signedUrl: data.signedUrl };
     }),
   );
-  let music = null;
-  if (musicResult.data) {
-    const musicItem = musicResult.data;
-    const { data, error } = await supabase.storage
-      .from("wedding-media")
-      .createSignedUrl(musicItem.storage_path, 3600);
-    if (error) throw new Error("Unable to load wedding music.");
-    music = { ...musicItem, signedUrl: data.signedUrl };
-  }
+  const musicTracks = await Promise.all(
+    musicResult.data.map(async (musicItem) => {
+      const { data, error } = await supabase.storage
+        .from("wedding-media")
+        .createSignedUrl(musicItem.storage_path, 3600);
+      if (error) throw new Error("Unable to load wedding music.");
+      return { ...musicItem, signedUrl: data.signedUrl };
+    }),
+  );
 
   return (
     <PublicWedding
@@ -139,7 +140,8 @@ export default async function PublicWeddingPage({ params }: RouteProps) {
       messages={messagesResult.data}
       story={storyResult.data}
       media={media}
-      music={music}
+      music={musicTracks[0] ?? null}
+      musicTracks={musicTracks}
       theme={theme}
     />
   );

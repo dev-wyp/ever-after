@@ -2,10 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ThemeConfig } from "@/lib/validation";
-import type { Database, Json } from "@/types/database";
+import type { Database } from "@/types/database";
 import { LanguageSwitch, type PublicLanguage } from "./language-switch";
+import {
+  formatWeddingDate,
+  localizedText,
+  safeDirectionsUrl,
+} from "./public-wedding-utils";
+import { SilkRibbonTemplate } from "./silk-ribbon-template";
+import { VelvetVowTemplate } from "./velvet-vow-template";
 
 type Wedding = Database["public"]["Tables"]["weddings"]["Row"];
 type WeddingEvent = Database["public"]["Tables"]["wedding_events"]["Row"];
@@ -26,6 +33,17 @@ type WeddingMusic = {
   alt_en: string;
   alt_my: string;
   signedUrl: string;
+};
+export type PublicWeddingProps = {
+  wedding: Wedding;
+  events: WeddingEvent[];
+  messages: PublicMessage[];
+  story: WeddingStory | null;
+  media: PublicMedia[];
+  music: WeddingMusic | null;
+  musicTracks?: WeddingMusic[];
+  giftQrCodeUrl?: string | null;
+  theme: ThemeConfig;
 };
 
 const copy = {
@@ -49,6 +67,11 @@ const copy = {
     reply: "Have a personal invitation?",
     replyNote: "Open your invitation link to reply to the couple.",
     directions: "View directions",
+    scroll: "Scroll to discover",
+    openPhoto: "Open photograph",
+    closePhoto: "Close photograph",
+    previousPhoto: "Previous photograph",
+    nextPhoto: "Next photograph",
     withLove: "With love,",
     allRights: "A day made for remembering.",
   },
@@ -72,6 +95,11 @@ const copy = {
     reply: "ကိုယ်ပိုင်ဖိတ်စာ ရရှိထားပါသလား။",
     replyNote: "ဇနီးမောင်နှံထံ အကြောင်းပြန်ရန် ဖိတ်စာလင့်ခ်ကို ဖွင့်ပါ။",
     directions: "လမ်းညွှန်ကြည့်ရန်",
+    scroll: "ဆက်လက်ကြည့်ရှုရန်",
+    openPhoto: "ဓာတ်ပုံကို ဖွင့်ကြည့်ရန်",
+    closePhoto: "ဓာတ်ပုံကို ပိတ်ရန်",
+    previousPhoto: "ယခင်ဓာတ်ပုံ",
+    nextPhoto: "နောက်ဓာတ်ပုံ",
     withLove: "မေတ္တာဖြင့်၊",
     allRights: "အမှတ်တရဖြစ်မည့် နေ့ရက်လေး။",
   },
@@ -80,35 +108,17 @@ const copy = {
 const heroImage =
   "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=2000&q=85";
 
-function localizedText(content: Json, key: string): string {
-  if (typeof content !== "object" || content === null || Array.isArray(content))
-    return "";
-  const value = content[key];
-  return typeof value === "string" ? value : "";
-}
-
-function safeDirectionsUrl(value: string): string | null {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" ? url.toString() : null;
-  } catch {
-    return null;
+export function PublicWedding(props: PublicWeddingProps) {
+  if (props.theme.palette === "silk") {
+    return <SilkRibbonTemplate {...props} />;
   }
+  if (props.theme.palette === "ribbon") {
+    return <VelvetVowTemplate {...props} />;
+  }
+  return <StandardPublicWedding {...props} />;
 }
 
-function formatDate(
-  value: string,
-  language: PublicLanguage,
-  timeZone: string,
-): string {
-  return new Intl.DateTimeFormat(language === "my" ? "my-MM" : "en-US", {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone,
-  }).format(new Date(value));
-}
-
-export function PublicWedding({
+function StandardPublicWedding({
   wedding,
   events,
   messages,
@@ -116,18 +126,17 @@ export function PublicWedding({
   media,
   music,
   theme,
-}: {
-  wedding: Wedding;
-  events: WeddingEvent[];
-  messages: PublicMessage[];
-  story: WeddingStory | null;
-  media: PublicMedia[];
-  music: WeddingMusic | null;
-  theme: ThemeConfig;
-}) {
+}: PublicWeddingProps) {
   const [language, setLanguage] = useState<PublicLanguage>("en");
   const [currentTime, setCurrentTime] = useState<number | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const lightboxReturnFocus = useRef<HTMLButtonElement | null>(null);
+  const lightboxTouchStart = useRef<number | null>(null);
   const t = copy[language];
+  const isLightboxOpen = lightboxIndex !== null;
+  const galleryImages = media.filter((item) => item.media_type === "image");
+  const activeImage =
+    lightboxIndex === null ? null : (galleryImages[lightboxIndex] ?? null);
   const content = language === "en" ? wedding.content_en : wedding.content_my;
   const names =
     localizedText(content, "couple_names") ||
@@ -203,6 +212,50 @@ export function PublicWedding({
   }, [language]);
 
   useEffect(() => {
+    if (!isLightboxOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightboxIndex(null);
+      if (event.key === "ArrowRight" && galleryImages.length > 1) {
+        setLightboxIndex((index) =>
+          index === null ? null : (index + 1) % galleryImages.length,
+        );
+      }
+      if (event.key === "ArrowLeft" && galleryImages.length > 1) {
+        setLightboxIndex((index) =>
+          index === null
+            ? null
+            : (index - 1 + galleryImages.length) % galleryImages.length,
+        );
+      }
+      if (event.key === "Tab") {
+        const dialog =
+          document.querySelector<HTMLElement>(".lightbox-backdrop");
+        const controls = dialog?.querySelectorAll<HTMLButtonElement>(
+          "button:not([disabled])",
+        );
+        if (!controls?.length) return;
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+      lightboxReturnFocus.current?.focus();
+    };
+  }, [isLightboxOpen, galleryImages.length]);
+
+  useEffect(() => {
     const updateTime = () => setCurrentTime(Date.now());
     updateTime();
     const timer = window.setInterval(updateTime, 1000);
@@ -212,7 +265,15 @@ export function PublicWedding({
   return (
     <main
       className={`public-wedding theme-${theme.palette} font-${theme.font} motion-${theme.motion}`}
+      data-theme={theme.palette}
     >
+      <div className="public-atmosphere" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
       <header className="public-wedding-header">
         <Link
           className="wordmark"
@@ -254,24 +315,89 @@ export function PublicWedding({
           quality={82}
           unoptimized={Boolean(coverImage)}
         />
+        <div className="public-wedding-hero-shade" aria-hidden="true" />
+        {theme.palette === "ribbon" && (
+          <div className="public-hero-ribbon" aria-hidden="true">
+            <span className="public-hero-ribbon-loop public-hero-ribbon-loop--left" />
+            <span className="public-hero-ribbon-loop public-hero-ribbon-loop--right" />
+            <i />
+          </div>
+        )}
         <div className="public-wedding-hero-content">
           <p className="eyebrow">{t.celebration}</p>
           <h1>{names}</h1>
           {wedding.wedding_date && (
             <p className="public-wedding-date">
-              {formatDate(wedding.wedding_date, language, wedding.timezone)}
+              {formatWeddingDate(
+                wedding.wedding_date,
+                language,
+                wedding.timezone,
+              )}
             </p>
           )}
+          <a className="public-hero-scroll" href="#story">
+            <span aria-hidden="true" />
+            {t.scroll}
+          </a>
         </div>
+        <span className="public-hero-index" aria-hidden="true">
+          EVER AFTER · 01
+        </span>
       </section>
 
       <section
         className="public-wedding-content public-wedding-note motion-reveal"
         id="story"
       >
-        <p className="eyebrow">{t.theStory}</p>
-        <h2>{storyTitle}</h2>
-        {storyBody && <p className="public-wedding-invitation">{storyBody}</p>}
+        <div className="public-story-copy">
+          <p className="eyebrow">{t.theStory}</p>
+          <h2>{storyTitle}</h2>
+          {storyBody && (
+            <p className="public-wedding-invitation">{storyBody}</p>
+          )}
+          <span className="public-story-signature">{names}</span>
+        </div>
+        <div className="public-story-collage" aria-label={t.theStory}>
+          <figure className="public-story-photo public-story-photo--main">
+            <Image
+              src={coverImage?.signedUrl ?? heroImage}
+              alt={
+                coverImage
+                  ? language === "my"
+                    ? coverImage.alt_my || names
+                    : coverImage.alt_en || names
+                  : names
+              }
+              fill
+              sizes="(max-width: 760px) 84vw, 42vw"
+              unoptimized={Boolean(coverImage)}
+            />
+          </figure>
+          {media
+            .filter((item) => item.media_type === "image" && !item.is_cover)
+            .slice(0, 1)
+            .map((item) => (
+              <figure
+                className="public-story-photo public-story-photo--detail"
+                key={item.id}
+              >
+                <Image
+                  src={item.signedUrl}
+                  alt={
+                    language === "my"
+                      ? item.alt_my || names
+                      : item.alt_en || names
+                  }
+                  fill
+                  sizes="(max-width: 760px) 42vw, 20vw"
+                  unoptimized
+                />
+              </figure>
+            ))}
+          <span className="public-story-seal" aria-hidden="true">
+            {names}
+          </span>
+        </div>
       </section>
 
       {countdownParts && (
@@ -286,7 +412,7 @@ export function PublicWedding({
           ) : (
             <div className="public-countdown-grid">
               {countdownParts.map((part) => (
-                <div key={part.label}>
+                <div className="public-countdown-unit" key={part.label}>
                   <strong>
                     {part.value.toLocaleString(
                       language === "my" ? "my-MM" : "en-US",
@@ -308,26 +434,48 @@ export function PublicWedding({
           <p className="eyebrow">{t.moments}</p>
           <h2>{t.galleryNote}</h2>
           <div className="public-media-grid">
-            {media.map((item) => (
-              <figure className="public-media-item" key={item.id}>
-                {item.media_type === "image" ? (
-                  <Image
-                    src={item.signedUrl}
-                    alt={language === "my" ? item.alt_my : item.alt_en}
-                    fill
-                    sizes="(max-width: 760px) 90vw, 46vw"
-                    unoptimized
-                  />
-                ) : (
+            {media.map((item) => {
+              const alt =
+                language === "my" ? item.alt_my || item.alt_en : item.alt_en;
+              if (item.media_type === "image") {
+                const imageIndex = galleryImages.findIndex(
+                  (image) => image.id === item.id,
+                );
+                return (
+                  <figure className="public-media-item" key={item.id}>
+                    <button
+                      className="public-media-trigger"
+                      type="button"
+                      aria-label={`${t.openPhoto}: ${alt || names}`}
+                      onClick={(event) => {
+                        lightboxReturnFocus.current = event.currentTarget;
+                        setLightboxIndex(imageIndex);
+                      }}
+                    >
+                      <Image
+                        src={item.signedUrl}
+                        alt={alt}
+                        fill
+                        sizes="(max-width: 760px) 48vw, 42vw"
+                        unoptimized
+                      />
+                    </button>
+                    <figcaption>{alt || names}</figcaption>
+                  </figure>
+                );
+              }
+              return (
+                <figure className="public-media-item" key={item.id}>
                   <video
                     src={item.signedUrl}
                     controls
                     preload="none"
-                    aria-label={language === "my" ? item.alt_my : item.alt_en}
+                    aria-label={alt}
                   />
-                )}
-              </figure>
-            ))}
+                  <figcaption>{alt || names}</figcaption>
+                </figure>
+              );
+            })}
           </div>
         </section>
       )}
@@ -351,17 +499,28 @@ export function PublicWedding({
         <p className="eyebrow">{t.theDay}</p>
         <h2>
           {wedding.wedding_date
-            ? formatDate(wedding.wedding_date, language, wedding.timezone)
+            ? formatWeddingDate(
+                wedding.wedding_date,
+                language,
+                wedding.timezone,
+              )
             : names}
         </h2>
         {events.length > 0 ? (
           <div className="public-wedding-events">
-            {events.map((event) => {
+            {events.map((event, index) => {
               const description =
                 language === "en" ? event.description_en : event.description_my;
               const directionsUrl = safeDirectionsUrl(event.directions_url);
               return (
-                <article className="public-wedding-event" key={event.id}>
+                <article
+                  className="public-wedding-event motion-reveal"
+                  key={event.id}
+                  style={{ transitionDelay: `${index * 90}ms` }}
+                >
+                  <span className="public-event-index" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                   <div>
                     <h3>
                       {language === "en"
@@ -382,7 +541,11 @@ export function PublicWedding({
                     )}
                   </div>
                   <time dateTime={event.starts_at}>
-                    {formatDate(event.starts_at, language, wedding.timezone)}
+                    {formatWeddingDate(
+                      event.starts_at,
+                      language,
+                      wedding.timezone,
+                    )}
                   </time>
                 </article>
               );
@@ -392,7 +555,11 @@ export function PublicWedding({
           <div className="public-wedding-event">
             <p>
               {wedding.wedding_date
-                ? formatDate(wedding.wedding_date, language, wedding.timezone)
+                ? formatWeddingDate(
+                    wedding.wedding_date,
+                    language,
+                    wedding.timezone,
+                  )
                 : names}
             </p>
           </div>
@@ -429,6 +596,100 @@ export function PublicWedding({
         <span className="public-wedding-footer-names">{names}</span>
         <p>{t.allRights}</p>
       </footer>
+      {activeImage && lightboxIndex !== null && (
+        <div
+          className="lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.moments}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setLightboxIndex(null);
+          }}
+        >
+          <button
+            className="lightbox-close"
+            type="button"
+            aria-label={t.closePhoto}
+            autoFocus
+            onClick={() => setLightboxIndex(null)}
+          >
+            ×
+          </button>
+          {galleryImages.length > 1 && (
+            <button
+              className="lightbox-previous"
+              type="button"
+              aria-label={t.previousPhoto}
+              onClick={() =>
+                setLightboxIndex(
+                  (lightboxIndex - 1 + galleryImages.length) %
+                    galleryImages.length,
+                )
+              }
+            >
+              ‹
+            </button>
+          )}
+          <figure className="lightbox-figure">
+            <div
+              className="lightbox-photo"
+              onTouchStart={(event) => {
+                lightboxTouchStart.current =
+                  event.changedTouches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(event) => {
+                const start = lightboxTouchStart.current;
+                const end = event.changedTouches[0]?.clientX;
+                lightboxTouchStart.current = null;
+                if (
+                  start === null ||
+                  end === undefined ||
+                  galleryImages.length < 2
+                ) {
+                  return;
+                }
+                const delta = end - start;
+                if (Math.abs(delta) < 48) return;
+                setLightboxIndex(
+                  (lightboxIndex +
+                    (delta < 0 ? 1 : -1) +
+                    galleryImages.length) %
+                    galleryImages.length,
+                );
+              }}
+            >
+              <Image
+                src={activeImage.signedUrl}
+                alt={
+                  language === "my"
+                    ? activeImage.alt_my || activeImage.alt_en
+                    : activeImage.alt_en
+                }
+                fill
+                sizes="(max-width: 760px) 92vw, 78vw"
+                unoptimized
+              />
+            </div>
+            <figcaption>
+              {language === "my"
+                ? activeImage.alt_my || activeImage.alt_en
+                : activeImage.alt_en}
+            </figcaption>
+          </figure>
+          {galleryImages.length > 1 && (
+            <button
+              className="lightbox-next"
+              type="button"
+              aria-label={t.nextPhoto}
+              onClick={() =>
+                setLightboxIndex((lightboxIndex + 1) % galleryImages.length)
+              }
+            >
+              ›
+            </button>
+          )}
+        </div>
+      )}
     </main>
   );
 }

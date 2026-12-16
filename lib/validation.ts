@@ -44,6 +44,14 @@ export const weddingDetailsSchema = z.object({
   couple_names_my: z.string().trim().min(1).max(160),
   invitation_en: z.string().trim().min(1).max(2000),
   invitation_my: z.string().trim().min(1).max(2000),
+  family_names_en: z.string().trim().max(300).optional().default(""),
+  family_names_my: z.string().trim().max(300).optional().default(""),
+  family_announcement_en: z.string().trim().max(1200).optional().default(""),
+  family_announcement_my: z.string().trim().max(1200).optional().default(""),
+  dress_code_en: z.string().trim().max(600).optional().default(""),
+  dress_code_my: z.string().trim().max(600).optional().default(""),
+  gift_information_en: z.string().trim().max(1200).optional().default(""),
+  gift_information_my: z.string().trim().max(1200).optional().default(""),
 });
 
 export const createWeddingSchema = z.object({
@@ -63,6 +71,30 @@ export const rsvpSubmissionSchema = z
     attendee_count: z.coerce.number().int().min(0).max(20),
     dietary_notes: z.string().trim().max(500),
     message: z.string().trim().max(1000),
+  })
+  .superRefine((value, context) => {
+    if (value.attendance === "yes" && value.attendee_count < 1) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["attendee_count"],
+        message: "Choose at least one attendee.",
+      });
+    }
+    if (value.attendance === "no" && value.attendee_count !== 0) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["attendee_count"],
+        message: "Declined invitations must have zero attendees.",
+      });
+    }
+  });
+
+export const publicRsvpSubmissionSchema = z
+  .object({
+    slug: slugSchema,
+    guest_name: z.string().trim().min(1).max(120),
+    attendance: z.enum(["yes", "no"]),
+    attendee_count: z.coerce.number().int().min(0).max(20),
   })
   .superRefine((value, context) => {
     if (value.attendance === "yes" && value.attendee_count < 1) {
@@ -163,6 +195,8 @@ export const themeConfigSchema = z.object({
     "blush",
     "midnight",
     "heritage",
+    "ribbon",
+    "silk",
   ]),
   motion: z.enum(["classic", "organic", "cinematic"]),
   font: z.enum(["editorial", "romantic"]),

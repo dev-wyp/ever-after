@@ -29,15 +29,17 @@ const copy = {
   en: {
     title: "Wedding gallery",
     intro:
-      "Upload images, short videos, or a single optional music track for your invitation.",
+      "Upload gallery photos and up to six audio tracks. One track is picked at random when guests open the invitation.",
     back: "Wedding details",
     upload: "Add media",
     file: "Choose an image or video (10 MB maximum)",
-    audioFile: "Choose one audio track (10 MB maximum)",
+    audioFile: "Choose an audio track (10 MB maximum)",
     altEn: "Description for English screen readers",
     altMy: "Description for Myanmar screen readers",
     audioTitleHelp:
-      "For music, use these description fields as the track title.",
+      "Use the song title: You Are the Reason, A Thousand Years, Until I Found You, 10,000 Hours, Thinking Out Loud, or Perfect.",
+    musicCount: "Random music tracks uploaded",
+    musicLimit: "The invitation supports up to six music tracks.",
     add: "Upload to gallery",
     uploading: "Uploading…",
     remove: "Remove",
@@ -48,8 +50,8 @@ const copy = {
     file_too_large: "Each file must be 10 MB or smaller.",
     file_type: "Use JPEG, PNG, WebP, AVIF, MP4, WebM, MP3, M4A, OGG, or WAV.",
     audio_title_required: "Add the track title in the English description.",
-    music_check_failed: "The current music track could not be checked.",
-    music_exists: "Remove the current music track before adding another.",
+    music_check_failed: "The music track limit could not be checked.",
+    music_limit: "You can upload up to six music tracks for this invitation.",
     wedding_unavailable: "This wedding is unavailable to your account.",
     upload_failed: "The file could not be uploaded.",
     metadata_failed: "The uploaded file could not be added to your gallery.",
@@ -61,15 +63,17 @@ const copy = {
   my: {
     title: "မင်္ဂလာဓာတ်ပုံနှင့် ဗီဒီယိုများ",
     intro:
-      "အများမြင်ဖိတ်စာအတွက် ဓာတ်ပုံ၊ ဗီဒီယိုတို သို့မဟုတ် သီချင်းတစ်ပုဒ် တင်ပါ။",
+      "ဓာတ်ပုံများနှင့် သီချင်း ၆ ပုဒ်အထိ တင်ပါ။ ဧည့်သည်များ ဖိတ်စာဖွင့်ချိန်တွင် သီချင်းတစ်ပုဒ်ကို ကျပန်းဖွင့်ပေးပါမည်။",
     back: "မင်္ဂလာအသေးစိတ်",
     upload: "မီဒီယာ ထည့်ရန်",
     file: "ဓာတ်ပုံ သို့မဟုတ် ဗီဒီယို ရွေးပါ (အများဆုံး ၁၀ MB)",
-    audioFile: "အသံဖိုင်တစ်ခု ရွေးပါ (အများဆုံး ၁၀ MB)",
+    audioFile: "သီချင်းဖိုင်တစ်ခု ရွေးပါ (အများဆုံး ၁၀ MB)",
     altEn: "အင်္ဂလိပ် အသံဖတ်ကိရိယာအတွက် ဖော်ပြချက်",
     altMy: "မြန်မာ အသံဖတ်ကိရိယာအတွက် ဖော်ပြချက်",
     audioTitleHelp:
-      "သီချင်းအတွက် ဤဖော်ပြချက်အကွက်များတွင် သီချင်းအမည်ကို ထည့်ပါ။",
+      "သီချင်းအမည်ကို ထည့်ပါ။ ဖိတ်စာဖွင့်ချိန်တွင် တင်ထားသော သီချင်းများထဲမှ ကျပန်းဖွင့်ပေးပါမည်။",
+    musicCount: "ကျပန်းဖွင့်မည့် သီချင်းများ တင်ပြီးပါပြီ",
+    musicLimit: "ဖိတ်စာတစ်ခုလျှင် သီချင်း ၆ ပုဒ်အထိ ထည့်နိုင်ပါသည်။",
     add: "ပြခန်းသို့ တင်ရန်",
     uploading: "တင်နေပါသည်…",
     remove: "ဖယ်ရှားရန်",
@@ -81,8 +85,8 @@ const copy = {
     file_type:
       "JPEG, PNG, WebP, AVIF, MP4, WebM, MP3, M4A, OGG သို့မဟုတ် WAV ကို အသုံးပြုပါ။",
     audio_title_required: "အင်္ဂလိပ်ဖော်ပြချက်တွင် သီချင်းအမည် ထည့်ပါ။",
-    music_check_failed: "လက်ရှိသီချင်းကို စစ်ဆေး၍မရပါ။",
-    music_exists: "သီချင်းအသစ်မထည့်မီ လက်ရှိသီချင်းကို ဖယ်ရှားပါ။",
+    music_check_failed: "သီချင်းအရေအတွက်ကို စစ်ဆေး၍မရပါ။",
+    music_limit: "ဖိတ်စာတစ်ခုအတွက် သီချင်း ၆ ပုဒ်အထိသာ ထည့်နိုင်ပါသည်။",
     wedding_unavailable: "သင့်အကောင့်မှ ဤမင်္ဂလာကို အသုံးပြု၍မရပါ။",
     upload_failed: "ဖိုင်ကို တင်၍မရပါ။",
     metadata_failed: "ဖိုင်ကို ပြခန်းထဲသို့ ထည့်၍မရပါ။",
@@ -96,9 +100,11 @@ const copy = {
 function UploadForm({
   weddingId,
   canEdit,
+  musicCount,
 }: {
   weddingId: string;
   canEdit: boolean;
+  musicCount: number;
 }) {
   const { language } = useDashboardLanguage();
   const t = copy[language];
@@ -134,6 +140,10 @@ function UploadForm({
             />
             <small>{t.audioFile}</small>
           </label>
+          <p className="full-width" role="status">
+            {t.musicCount}: {musicCount} / 6.
+            {musicCount >= 6 ? ` ${t.musicLimit}` : ""}
+          </p>
           <label>
             {t.altEn}
             <input name="alt_en" maxLength={240} />
@@ -277,7 +287,11 @@ export function WeddingMediaDashboard({
           ))}
         </div>
       )}
-      <UploadForm weddingId={weddingId} canEdit={canEdit} />
+      <UploadForm
+        weddingId={weddingId}
+        canEdit={canEdit}
+        musicCount={media.filter((item) => item.media_type === "audio").length}
+      />
     </>
   );
 }

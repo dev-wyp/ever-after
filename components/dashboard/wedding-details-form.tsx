@@ -32,6 +32,12 @@ const copy = {
     myanmar: "Myanmar invitation",
     names: "Couple names",
     message: "Invitation message",
+    extras: "Optional invitation sections",
+    optionalNote: "Leave a field empty to hide that section from the invitation.",
+    familyNames: "Family names",
+    familyAnnouncement: "A message from the families",
+    dressCode: "Dress code",
+    giftInformation: "Gift details and payment information",
     save: "Save details",
     saving: "Saving…",
     saved: "Your details have been saved.",
@@ -63,6 +69,13 @@ const copy = {
     myanmar: "မြန်မာဖိတ်စာ",
     names: "ဇနီးမောင်နှံအမည်",
     message: "ဖိတ်ကြားစာ",
+    extras: "ဖိတ်စာတွင် ထည့်နိုင်သော အပိုအကြောင်းအရာများ",
+    optionalNote:
+      "အလွတ်ထားပါက ထိုအပိုအပိုင်းကို ဖိတ်စာတွင် ပြသမည်မဟုတ်ပါ။",
+    familyNames: "မိသားစုအမည်များ",
+    familyAnnouncement: "မိသားစုများထံမှ စာတို",
+    dressCode: "ဝတ်စားဆင်ယင်မှု",
+    giftInformation: "လက်ဆောင်နှင့် ငွေလွှဲအချက်အလက်",
     save: "အသေးစိတ် သိမ်းရန်",
     saving: "သိမ်းဆည်းနေပါသည်…",
     saved: "မင်္ဂလာအသေးစိတ်ကို သိမ်းဆည်းပြီးပါပြီ။",
@@ -113,8 +126,28 @@ export function WeddingDetailsForm({
   );
   const englishNames = contentText(wedding.content_en, "couple_names");
   const englishInvitation = contentText(wedding.content_en, "invitation");
+  const englishFamilyNames = contentText(wedding.content_en, "family_names");
+  const englishFamilyAnnouncement = contentText(
+    wedding.content_en,
+    "family_announcement",
+  );
+  const englishDressCode = contentText(wedding.content_en, "dress_code");
+  const englishGiftInformation = contentText(
+    wedding.content_en,
+    "gift_information",
+  );
   const myanmarNames = contentText(wedding.content_my, "couple_names");
   const myanmarInvitation = contentText(wedding.content_my, "invitation");
+  const myanmarFamilyNames = contentText(wedding.content_my, "family_names");
+  const myanmarFamilyAnnouncement = contentText(
+    wedding.content_my,
+    "family_announcement",
+  );
+  const myanmarDressCode = contentText(wedding.content_my, "dress_code");
+  const myanmarGiftInformation = contentText(
+    wedding.content_my,
+    "gift_information",
+  );
 
   return (
     <>
@@ -269,6 +302,74 @@ export function WeddingDetailsForm({
               defaultValue={myanmarInvitation}
               maxLength={2000}
               required
+            />
+          </label>
+        </fieldset>
+        <fieldset disabled={!canEdit || pending}>
+          <legend>{t.extras}</legend>
+          <p className="full-width dashboard-intro">{t.optionalNote}</p>
+          <label>
+            {t.english} · {t.familyNames}
+            <input
+              name="family_names_en"
+              defaultValue={englishFamilyNames}
+              maxLength={300}
+            />
+          </label>
+          <label>
+            {t.myanmar} · {t.familyNames}
+            <input
+              name="family_names_my"
+              defaultValue={myanmarFamilyNames}
+              maxLength={300}
+            />
+          </label>
+          <label className="full-width">
+            {t.english} · {t.familyAnnouncement}
+            <textarea
+              name="family_announcement_en"
+              defaultValue={englishFamilyAnnouncement}
+              maxLength={1200}
+            />
+          </label>
+          <label className="full-width">
+            {t.myanmar} · {t.familyAnnouncement}
+            <textarea
+              name="family_announcement_my"
+              defaultValue={myanmarFamilyAnnouncement}
+              maxLength={1200}
+            />
+          </label>
+          <label>
+            {t.english} · {t.dressCode}
+            <textarea
+              name="dress_code_en"
+              defaultValue={englishDressCode}
+              maxLength={600}
+            />
+          </label>
+          <label>
+            {t.myanmar} · {t.dressCode}
+            <textarea
+              name="dress_code_my"
+              defaultValue={myanmarDressCode}
+              maxLength={600}
+            />
+          </label>
+          <label className="full-width">
+            {t.english} · {t.giftInformation}
+            <textarea
+              name="gift_information_en"
+              defaultValue={englishGiftInformation}
+              maxLength={1200}
+            />
+          </label>
+          <label className="full-width">
+            {t.myanmar} · {t.giftInformation}
+            <textarea
+              name="gift_information_my"
+              defaultValue={myanmarGiftInformation}
+              maxLength={1200}
             />
           </label>
         </fieldset>

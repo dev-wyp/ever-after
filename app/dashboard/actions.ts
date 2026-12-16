@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { weddingLocalTimeToIso } from "@/lib/dates";
@@ -10,6 +11,7 @@ import {
   createWeddingSchema,
   guestbookSubmissionSchema,
   guestInvitationSchema,
+  publicRsvpSubmissionSchema,
   rsvpSubmissionSchema,
   weddingEventSchema,
   weddingDetailsSchema,
@@ -98,11 +100,19 @@ export async function updateWeddingDetailsAction(
     ...jsonObject(current.content_en),
     couple_names: parsed.data.couple_names_en,
     invitation: parsed.data.invitation_en,
+    family_names: parsed.data.family_names_en,
+    family_announcement: parsed.data.family_announcement_en,
+    dress_code: parsed.data.dress_code_en,
+    gift_information: parsed.data.gift_information_en,
   };
   const contentMy = {
     ...jsonObject(current.content_my),
     couple_names: parsed.data.couple_names_my,
     invitation: parsed.data.invitation_my,
+    family_names: parsed.data.family_names_my,
+    family_announcement: parsed.data.family_announcement_my,
+    dress_code: parsed.data.dress_code_my,
+    gift_information: parsed.data.gift_information_my,
   };
   const { error } = await supabase
     .from("weddings")
@@ -427,17 +437,18 @@ export async function uploadWeddingMediaAction(
   }
   const sectionKey = isAudio ? "music" : "gallery";
   if (isAudio) {
-    const { data: existingTrack, error: existingTrackError } = await supabase
+    const { count: musicCount, error: musicCountError } = await supabase
       .from("wedding_media")
-      .select("id")
+      .select("id", { count: "exact", head: true })
       .eq("wedding_id", parsed.data.wedding_id)
       .eq("section_key", "music")
-      .eq("media_type", "audio")
-      .maybeSingle();
-    if (existingTrackError) {
+      .eq("media_type", "audio");
+    if (musicCountError) {
       return { status: "error", code: "music_check_failed" };
     }
-    if (existingTrack) return { status: "error", code: "music_exists" };
+    if ((musicCount ?? 0) >= 6) {
+      return { status: "error", code: "music_limit" };
+    }
   }
 
   const storagePath = `${parsed.data.wedding_id}/${randomBytes(16).toString("hex")}.${extension}`;
@@ -472,6 +483,9 @@ export async function uploadWeddingMediaAction(
       throw new Error(
         "Media metadata failed to save and the uploaded file could not be removed.",
       );
+    }
+    if (isAudio && insertError.code === "23514") {
+      return { status: "error", code: "music_limit" };
     }
     return { status: "error", code: "metadata_failed" };
   }
@@ -767,6 +781,46 @@ export async function submitRsvpAction(
     return { status: "error", code };
   }
   return { status: "success", code: "rsvp_saved" };
+}
+
+export async function submitPublicRsvpAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = publicRsvpSubmissionSchema.safeParse(formRecord(formData));
+  if (!parsed.success) return { status: "error", code: "validation" };
+
+  const requestHeaders = await headers();
+  const address =
+    requestHeaders.get("x-real-ip") ||
+    requestHeaders.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
+    "unknown";
+  const requestHash = createHash("sha256").update(address).digest("hex");
+  let supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
+  try {
+    supabase = await createSupabaseServerClient();
+  } catch {
+    return { status: "error", code: "supabase_unavailable" };
+  }
+  const { data, error } = await supabase.rpc("submit_public_rsvp", {
+    p_slug: parsed.data.slug,
+    p_guest_name: parsed.data.guest_name,
+    p_is_attending: parsed.data.attendance === "yes",
+    p_attendee_count: parsed.data.attendee_count,
+    p_request_hash: requestHash,
+  });
+
+  if (error || !data?.[0]) {
+    const code = error?.message.includes("rate limit")
+      ? "rate_limited"
+      : error?.message.includes("not configured")
+        ? "supabase_unavailable"
+        : "invitation_unavailable";
+    return { status: "error", code };
+  }
+
+  revalidatePath(`/dashboard/weddings/${data[0].wedding_id}/guests`);
+  return { status: "success", code: "rsvp_saved", value: data[0].guest_name };
 }
 
 export async function submitGuestbookAction(

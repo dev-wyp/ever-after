@@ -28,6 +28,16 @@ export const themePresets: Record<string, ThemeConfig> = {
     motion: "organic",
     font: "romantic",
   },
+  "velvet-vow": {
+    palette: "ribbon",
+    motion: "cinematic",
+    font: "romantic",
+  },
+  "silk-ribbon": {
+    palette: "silk",
+    motion: "classic",
+    font: "romantic",
+  },
 };
 
 export function parseThemeConfig(config: Json): ThemeConfig {

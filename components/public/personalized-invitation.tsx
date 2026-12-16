@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LanguageSwitch, type PublicLanguage } from "./language-switch";
 import type { Database, Json } from "@/types/database";
 
@@ -13,6 +13,9 @@ const copy = {
   en: {
     language: "Choose language",
     invited: "You are warmly invited",
+    open: "Open your invitation",
+    skip: "Skip introduction",
+    envelope: "A private invitation",
     greeting: "Dear",
     date: "Join us to celebrate",
     rsvp: "Respond to invitation",
@@ -22,6 +25,9 @@ const copy = {
   my: {
     language: "ဘာသာစကားရွေးရန်",
     invited: "လေးစားစွာ ဖိတ်ကြားအပ်ပါသည်",
+    open: "ဖိတ်စာကို ဖွင့်ကြည့်ရန်",
+    skip: "မိတ်ဆက်မှုကို ကျော်ရန်",
+    envelope: "ကိုယ်ပိုင်ဖိတ်စာ",
     greeting: "လေးစားရပါသော",
     date: "မင်္ဂလာပွဲသို့ ကြွရောက်ချီးမြှင့်ပါရန်",
     rsvp: "ဖိတ်စာကို အကြောင်းပြန်ရန်",
@@ -48,6 +54,10 @@ export function PersonalizedInvitation({
   token: string;
 }) {
   const [language, setLanguage] = useState<PublicLanguage>("en");
+  const [coverReady, setCoverReady] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [coverDismissed, setCoverDismissed] = useState(false);
+  const pageContentRef = useRef<HTMLElement | null>(null);
   const t = copy[language];
   const content =
     language === "en" ? invitation.content_en : invitation.content_my;
@@ -71,62 +81,154 @@ export function PersonalizedInvitation({
   const tokenQuery = `token=${encodeURIComponent(token)}`;
 
   useEffect(() => {
+    setCoverReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (coverDismissed) pageContentRef.current?.focus({ preventScroll: true });
+  }, [coverDismissed]);
+
+  useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
+  useEffect(() => {
+    if (!opening) return;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const timeoutId = window.setTimeout(
+      () => setCoverDismissed(true),
+      reducedMotion ? 0 : 1550,
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [opening]);
+
   return (
-    <main className="personalized-invitation">
-      <header className="personalized-header">
-        <span className="wordmark">EVER AFTER</span>
-        <LanguageSwitch
-          language={language}
-          label={t.language}
-          onChange={setLanguage}
-        />
-      </header>
-      <section className="personalized-hero">
-        <Image
-          src={heroImage}
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          quality={82}
-        />
-        <div className="personalized-frame">
-          <p className="eyebrow">{t.invited}</p>
-          <p className="personalized-greeting">
-            {t.greeting} {guestName},
-          </p>
-          <h1>{names}</h1>
-          <p className="personalized-message">{message}</p>
-          {date && (
-            <p className="personalized-date">
-              {t.date}
-              <br />
-              {date}
+    <>
+      {coverReady && !coverDismissed && (
+        <section
+          className={`personalized-cover${opening ? " personalized-cover--opening" : ""}`}
+          role="dialog"
+          aria-modal="true"
+          aria-busy={opening}
+          aria-label={t.envelope}
+        >
+          <Image
+            className="personalized-cover-image"
+            src={heroImage}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            quality={82}
+          />
+          <div className="personalized-cover-wash" aria-hidden="true" />
+          <div className="personalized-cover-frame">
+            <p className="eyebrow">{t.envelope}</p>
+            <div className="personalized-envelope-scene" aria-hidden="true">
+              <div className="personalized-envelope">
+                <span className="personalized-envelope-card">
+                  <small>{guestName}</small>
+                  <strong>{names}</strong>
+                  <small>{date}</small>
+                </span>
+                <span className="personalized-envelope-flap" />
+                <span className="personalized-envelope-seal">
+                  E <i>&</i> A
+                </span>
+              </div>
+            </div>
+            <p className="cover-invite">
+              {t.greeting} {guestName}
             </p>
-          )}
-          <div className="personalized-actions">
-            <Link
-              className="dashboard-button"
-              href={`/w/${invitation.wedding_slug}/rsvp?${tokenQuery}`}
+            <p className="cover-names">{names}</p>
+            <p className="cover-date">{date || t.invited}</p>
+            <button
+              className="text-button cover-button"
+              type="button"
+              onClick={() => setOpening(true)}
+              disabled={opening}
+              autoFocus
             >
-              {t.rsvp}
-            </Link>
-            <Link
-              className="dashboard-link-button"
-              href={`/w/${invitation.wedding_slug}/guestbook?${tokenQuery}`}
+              <span>{t.open}</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+            <button
+              className="cover-skip"
+              type="button"
+              onClick={() => setCoverDismissed(true)}
+              disabled={opening}
             >
-              {t.guestbook}
-            </Link>
+              {t.skip}
+            </button>
+            <LanguageSwitch
+              language={language}
+              label={t.language}
+              onChange={setLanguage}
+            />
           </div>
-        </div>
-      </section>
-      <footer className="public-wedding-footer">
-        <span className="public-wedding-footer-names">{names}</span>
-        <p>{t.footer}</p>
-      </footer>
-    </main>
+        </section>
+      )}
+      <main
+        ref={pageContentRef}
+        className="personalized-invitation"
+        tabIndex={-1}
+        aria-hidden={coverReady && !coverDismissed}
+        inert={coverReady && !coverDismissed}
+      >
+        <header className="personalized-header">
+          <span className="wordmark">EVER AFTER</span>
+          <LanguageSwitch
+            language={language}
+            label={t.language}
+            onChange={setLanguage}
+          />
+        </header>
+        <section className="personalized-hero">
+          <Image
+            src={heroImage}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            quality={82}
+          />
+          <div className="personalized-frame">
+            <p className="eyebrow">{t.invited}</p>
+            <p className="personalized-greeting">
+              {t.greeting} {guestName},
+            </p>
+            <h1>{names}</h1>
+            <p className="personalized-message">{message}</p>
+            {date && (
+              <p className="personalized-date">
+                {t.date}
+                <br />
+                {date}
+              </p>
+            )}
+            <div className="personalized-actions">
+              <Link
+                className="dashboard-button"
+                href={`/w/${invitation.wedding_slug}/rsvp?${tokenQuery}`}
+              >
+                {t.rsvp}
+              </Link>
+              <Link
+                className="dashboard-link-button"
+                href={`/w/${invitation.wedding_slug}/guestbook?${tokenQuery}`}
+              >
+                {t.guestbook}
+              </Link>
+            </div>
+          </div>
+        </section>
+        <footer className="public-wedding-footer">
+          <span className="public-wedding-footer-names">{names}</span>
+          <p>{t.footer}</p>
+        </footer>
+      </main>
+    </>
   );
 }

@@ -1,9 +1,10 @@
-# EVER AFTER
+# WYP Template / EVER AFTER
 
-EVER AFTER is a bilingual wedding invitation prototype and the foundation for a
-multi-tenant wedding platform. The current public homepage is a visual prototype
-with sample content; authenticated data workflows require a configured Supabase
-project.
+WYP Template is a bilingual Silk Ribbon Dark Red invitation for Wai Yan Phyo
+and Eaindray Moe Sett, celebrating their wedding on February 6, 2027. It is
+implemented as the public homepage of the existing EVER AFTER wedding
+platform. Its sample content works without Supabase; authenticated and
+guest-specific workflows require a configured Supabase project.
 
 ## Run locally
 
@@ -14,8 +15,8 @@ yarn install
 yarn dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The invitation, language
-switch, and responsive layout work without Supabase.
+Open [http://localhost:3000](http://localhost:3000). The envelope, bilingual
+invitation, gallery, countdown, and venue fallback work without Supabase.
 
 ## Supabase setup
 
@@ -45,8 +46,11 @@ app environment. Never commit or share `.env.local`.
 
 ## Current scope
 
-- Implemented: bilingual sample invitation, responsive visual system,
-  interactive entrance with a skip control, authentication screens/actions,
+- Implemented: bilingual WYP invitation, responsive Silk Ribbon visual system,
+  interactive envelope, original SVG anemones and ribbons, editorial gallery
+  with keyboard/touch lightbox, countdown, schedule, venue fallback, dress code,
+  gift interaction, automatic scrolling, desktop custom cursor, and optional
+  music playback controls. Also implemented: authentication screens/actions,
   typed Supabase client setup, tenant/RLS migrations, public wedding rendering,
   personalized invitation lookup, tokenized RSVP, and moderated guestbook
   submission. The protected couple dashboard supports wedding setup, publishing,
@@ -61,9 +65,18 @@ app environment. Never commit or share `.env.local`.
   checkout, custom-domain provisioning, email delivery, media transcoding, and
   end-to-end testing against a live Supabase project.
 
-The RSVP content on the sample homepage remains a visual preview and does not
-claim that a response was saved. Tokenized guest workflows use the Supabase RPCs
-only when Supabase is configured.
+The homepage RSVP form saves a guest name and attendance count through the
+`submit_public_rsvp` Supabase RPC. Apply the public RSVP migration and create a
+published Supabase wedding with the matching slug before accepting responses;
+the static preview alone does not create database records. Guestbook replies
+still use private guest links. The demo bundles six user-provided MP3 files
+under `public/music` and chooses one at random when the envelope opens. The
+ceremony location and time are R4GX+V88, Yangon, Myanmar, from 9:00 AM to
+12:00 PM Myanmar time. Couple-provided family and photo assets are not included.
+The gift popup is ready for a payment QR image once the couple provides payment
+details. The guestbook starts empty. The original reference site was not
+accessible to the available browser tool, so a pixel comparison was not
+possible.
 
 See the [route inventory and user guide](./USER_GUIDE.md) for available pages,
 setup details, and current workflow limitations.

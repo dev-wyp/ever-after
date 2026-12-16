@@ -345,6 +345,16 @@ export type Database = {
           guest_name_my: string;
         }>;
       };
+      submit_public_rsvp: {
+        Args: {
+          p_slug: string;
+          p_guest_name: string;
+          p_is_attending: boolean;
+          p_attendee_count: number;
+          p_request_hash: string;
+        } & Record<string, unknown>;
+        Returns: Array<{ wedding_id: string; guest_name: string }>;
+      };
       submit_guestbook: {
         Args: {
           p_token: string;
